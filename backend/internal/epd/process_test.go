@@ -1,4 +1,4 @@
-package main
+package epd
 
 import (
 	"image"
@@ -23,19 +23,19 @@ func TestProcessSolidColours(t *testing.T) {
 		c     color.RGBA
 		code  byte
 	}{
-		{panelSpectra6, color.RGBA{0, 0, 0, 255}, 0x0},
-		{panelSpectra6, color.RGBA{255, 255, 255, 255}, 0x1},
-		{panelSpectra6, color.RGBA{255, 255, 0, 255}, 0x2},
-		{panelSpectra6, color.RGBA{255, 0, 0, 255}, 0x3},
-		{panelSpectra6, color.RGBA{0, 0, 255, 255}, 0x5},
-		{panelSpectra6, color.RGBA{0, 255, 0, 255}, 0x6},
-		{panelACeP7, color.RGBA{255, 0, 0, 255}, 0x4},
-		{panelACeP7, color.RGBA{0, 255, 0, 255}, 0x2},
+		{Spectra6, color.RGBA{0, 0, 0, 255}, 0x0},
+		{Spectra6, color.RGBA{255, 255, 255, 255}, 0x1},
+		{Spectra6, color.RGBA{255, 255, 0, 255}, 0x2},
+		{Spectra6, color.RGBA{255, 0, 0, 255}, 0x3},
+		{Spectra6, color.RGBA{0, 0, 255, 255}, 0x5},
+		{Spectra6, color.RGBA{0, 255, 0, 255}, 0x6},
+		{ACeP7, color.RGBA{255, 0, 0, 255}, 0x4},
+		{ACeP7, color.RGBA{0, 255, 0, 255}, 0x2},
 	}
 	for _, tc := range cases {
 		frame := Processor{Panel: tc.panel}.Process(solid(64, 48, tc.c))
-		if len(frame) != frameSize {
-			t.Fatalf("frame is %d bytes, want %d", len(frame), frameSize)
+		if len(frame) != FrameSize {
+			t.Fatalf("frame is %d bytes, want %d", len(frame), FrameSize)
 		}
 		want := tc.code<<4 | tc.code
 		for i, b := range frame {
@@ -54,7 +54,7 @@ func TestProcessCodesValid(t *testing.T) {
 			src.Set(x, y, color.RGBA{uint8(x * 255 / 299), uint8(y * 255 / 199), 128, 255})
 		}
 	}
-	for _, panel := range []Panel{panelSpectra6, panelACeP7} {
+	for _, panel := range []Panel{Spectra6, ACeP7} {
 		valid := map[byte]bool{}
 		for _, e := range panel.palette {
 			valid[e.code] = true
@@ -83,9 +83,9 @@ func TestProcessPortraitRotation(t *testing.T) {
 			src.Set(x, y, c)
 		}
 	}
-	frame := Processor{Panel: panelSpectra6, Portrait: true}.Process(src)
+	frame := Processor{Panel: Spectra6, Portrait: true}.Process(src)
 	// Row 240, far left (bottom of image) should be black; far right (top) white.
-	row := frame[240*displayWidth/2 : 241*displayWidth/2]
+	row := frame[240*Width/2 : 241*Width/2]
 	if row[0] != 0x00 {
 		t.Errorf("left edge = %#x, want black 0x00", row[0])
 	}
@@ -96,7 +96,7 @@ func TestProcessPortraitRotation(t *testing.T) {
 
 // Fully transparent pixels must render as white paper, not black.
 func TestProcessTransparentIsWhite(t *testing.T) {
-	frame := Processor{Panel: panelSpectra6}.Process(solid(64, 48, color.NRGBA{0, 0, 0, 0}))
+	frame := Processor{Panel: Spectra6}.Process(solid(64, 48, color.NRGBA{0, 0, 0, 0}))
 	for i, b := range frame {
 		if b != 0x11 {
 			t.Fatalf("byte %d = %#x, want white 0x11", i, b)

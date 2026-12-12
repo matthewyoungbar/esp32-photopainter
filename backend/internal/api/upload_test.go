@@ -1,4 +1,4 @@
-package main
+package api
 
 import (
 	"bytes"
@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/matthewyoungbar/esp32-photopainter/backend/internal/epd"
 )
 
 type fakeUploader struct {
@@ -69,17 +71,17 @@ func TestUpload(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			up := &fakeUploader{objects: map[string][]byte{}}
-			h := &imageHandler{
-				uploader:  up,
-				processor: Processor{Panel: panelSpectra6},
-				maxBytes:  tc.maxBytes,
+			h := &Images{
+				Uploader:  up,
+				Processor: epd.Processor{Panel: epd.Spectra6},
+				MaxBytes:  tc.maxBytes,
 			}
 			body, ct := multipartBody(t, tc.field, tc.data)
 
 			req := httptest.NewRequest(http.MethodPost, "/api/images", body)
 			req.Header.Set("Content-Type", ct)
 			rec := httptest.NewRecorder()
-			newRouter(h, "").ServeHTTP(rec, req)
+			NewRouter(h, testConfig).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("status = %d, want %d; body=%s", rec.Code, tc.wantStatus, rec.Body)
@@ -98,8 +100,8 @@ func TestUpload(t *testing.T) {
 			if !ok {
 				t.Fatal("image.bin not stored")
 			}
-			if len(frame) != frameSize {
-				t.Errorf("frame is %d bytes, want %d", len(frame), frameSize)
+			if len(frame) != epd.FrameSize {
+				t.Errorf("frame is %d bytes, want %d", len(frame), epd.FrameSize)
 			}
 			// Solid red must come out as Spectra 6 red (0x3) in every pixel.
 			for i, b := range frame {
