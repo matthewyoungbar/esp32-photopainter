@@ -1,9 +1,12 @@
+#include "canvas.h"
 #include "epd.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "ota.h"
+#include "overlay.h"
 #include "pmic.h"
+#include "shtc3.h"
 #include "wifi.h"
 
 static const char *TAG = "photopainter";
@@ -12,12 +15,41 @@ static const char *TAG = "photopainter";
 extern const uint8_t image_start[] asm("_binary_image_bin_start");
 extern const uint8_t image_end[] asm("_binary_image_bin_end");
 
-static esp_err_t show_image(void)
+// Shows the image, with the climate card on top when a reading is given. If
+// the card can't be drawn, the plain image is still shown.
+static esp_err_t show_image(const shtc3_reading_t *reading)
 {
-    ESP_RETURN_ON_ERROR(pmic_enable_epd_power(), TAG, "panel power");
-    ESP_RETURN_ON_ERROR(epd_init(), TAG, "panel init");
-    ESP_RETURN_ON_ERROR(epd_display(image_start, image_end - image_start), TAG, "display");
-    return epd_sleep();
+    const uint8_t *frame = image_start;
+    canvas_t canvas = {0};
+    if (reading && canvas_create(&canvas, image_start, image_end - image_start) == ESP_OK) {
+        overlay_draw_climate(&canvas, reading);
+        frame = canvas.pixels;
+    }
+
+    esp_err_t err = pmic_enable_epd_power();
+    if (err == ESP_OK) {
+        err = epd_init();
+    }
+    if (err == ESP_OK) {
+        err = epd_display(frame, EPD_FRAME_SIZE);
+    }
+    if (err == ESP_OK) {
+        err = epd_sleep();
+    }
+    canvas_free(&canvas);
+    return err;
+}
+
+// Reads the sensor; returns NULL if that fails.
+static const shtc3_reading_t *read_climate(shtc3_reading_t *reading)
+{
+    const esp_err_t err = shtc3_read(reading);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "no temperature/humidity reading: %s", esp_err_to_name(err));
+        return NULL;
+    }
+    ESP_LOGI(TAG, "%.1f C, %.1f %% RH", reading->temperature_c, reading->humidity_pct);
+    return reading;
 }
 
 static esp_err_t init_nvs(void)
@@ -33,8 +65,12 @@ static esp_err_t init_nvs(void)
 
 void app_main(void)
 {
+    // Measure first, before the panel refresh and Wi-Fi warm the board.
+    shtc3_reading_t reading;
+    const shtc3_reading_t *climate = read_climate(&reading);
+
     // Log rather than abort: rebooting on failure would refresh in a loop.
-    const esp_err_t display_err = show_image();
+    const esp_err_t display_err = show_image(climate);
     if (display_err != ESP_OK) {
         ESP_LOGE(TAG, "failed to show image: %s", esp_err_to_name(display_err));
     }

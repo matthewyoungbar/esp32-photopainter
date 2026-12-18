@@ -16,3 +16,19 @@ menu "PhotoPainter firmware update"
             URL of the application binary of the newest release.
 
 endmenu
+
+menu "PhotoPainter display"
+
+    choice PHOTOPAINTER_TEMP_UNIT
+        prompt "Temperature unit"
+        default PHOTOPAINTER_TEMP_FAHRENHEIT
+        help
+            Unit for the temperature shown on screen.
+
+        config PHOTOPAINTER_TEMP_FAHRENHEIT
+            bool "Fahrenheit"
+        config PHOTOPAINTER_TEMP_CELSIUS
+            bool "Celsius"
+    endchoice
+
+endmenu

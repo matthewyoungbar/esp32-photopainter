@@ -1,12 +1,9 @@
 #include "pmic.h"
 
-#include "driver/i2c_master.h"
+#include "board_i2c.h"
 #include "esp_check.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
-#define PIN_SDA GPIO_NUM_47
-#define PIN_SCL GPIO_NUM_48
 
 #define AXP2101_ADDR 0x34
 #define REG_LDO_ONOFF 0x90 // bit 3: ALDO4 enable
@@ -35,24 +32,8 @@ static esp_err_t update_reg(i2c_master_dev_handle_t dev, uint8_t reg, uint8_t ma
 
 esp_err_t pmic_enable_epd_power(void)
 {
-    const i2c_master_bus_config_t bus_cfg = {
-        .i2c_port = I2C_NUM_0,
-        .sda_io_num = PIN_SDA,
-        .scl_io_num = PIN_SCL,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .flags.enable_internal_pullup = true,
-    };
-    i2c_master_bus_handle_t bus;
-    ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus_cfg, &bus), TAG, "create I2C bus");
-
-    const i2c_device_config_t dev_cfg = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = AXP2101_ADDR,
-        .scl_speed_hz = 100000,
-    };
     i2c_master_dev_handle_t dev;
-    ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev_cfg, &dev), TAG, "add AXP2101");
+    ESP_RETURN_ON_ERROR(board_i2c_add_device(AXP2101_ADDR, &dev), TAG, "add AXP2101");
 
     ESP_RETURN_ON_ERROR(update_reg(dev, REG_ALDO4_VOLTAGE, ALDO4_VOLTAGE_MASK, ALDO4_3V3),
                         TAG, "set ALDO4 voltage");

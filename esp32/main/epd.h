@@ -9,6 +9,16 @@
 #define EPD_HEIGHT 480
 #define EPD_FRAME_SIZE (EPD_WIDTH * EPD_HEIGHT / 2)
 
+// Pixel codes for the panel's inks (Waveshare EPD_7in3e).
+typedef enum {
+    EPD_BLACK = 0x0,
+    EPD_WHITE = 0x1,
+    EPD_YELLOW = 0x2,
+    EPD_RED = 0x3,
+    EPD_BLUE = 0x5,
+    EPD_GREEN = 0x6,
+} epd_color_t;
+
 // Driver for the PhotoPainter's 7.3" Spectra 6 panel. The panel supply must
 // already be on (see pmic.h).
 esp_err_t epd_init(void);
