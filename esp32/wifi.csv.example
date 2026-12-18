@@ -1,4 +1,6 @@
-wifi.csv.examplekey,type,encoding,value
+key,type,encoding,value
 wifi,namespace,,
-ssid,data,string,YourNetworkName
-password,data,string,YourPassword
+ssid0,data,string,YourNetworkName
+password0,data,string,YourPassword
+ssid1,data,string,AnotherNetwork
+password1,data,string,AnotherPassword
