@@ -1005,6 +1005,21 @@ CONFIG_PHOTOPAINTER_TEMP_FAHRENHEIT=y
 # end of PhotoPainter display
 
 #
+# PhotoPainter schedule
+#
+# default:
+CONFIG_PHOTOPAINTER_WAKE_HOUR=6
+# default:
+CONFIG_PHOTOPAINTER_WAKE_MINUTE=0
+# default:
+CONFIG_PHOTOPAINTER_TIMEZONE="EST5EDT,M3.2.0,M11.1.0"
+# default:
+CONFIG_PHOTOPAINTER_NTP_SERVER="pool.ntp.org"
+# default:
+CONFIG_PHOTOPAINTER_SLEEP_ENABLE=y
+# end of PhotoPainter schedule
+
+#
 # Compiler options
 #
 # default:
@@ -3044,9 +3059,7 @@ CONFIG_LWIP_SNTP_MAX_SERVERS=1
 # default:
 CONFIG_LWIP_SNTP_UPDATE_DELAY=3600000
 # default:
-CONFIG_LWIP_SNTP_STARTUP_DELAY=y
-# default:
-CONFIG_LWIP_SNTP_MAXIMUM_STARTUP_DELAY=5000
+# CONFIG_LWIP_SNTP_STARTUP_DELAY is not set
 # end of SNTP
 
 #

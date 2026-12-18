@@ -1,7 +1,9 @@
 #include "canvas.h"
+#include "clock.h"
 #include "epd.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "hibernate.h"
 #include "nvs_flash.h"
 #include "ota.h"
 #include "overlay.h"
@@ -65,6 +67,8 @@ static esp_err_t init_nvs(void)
 
 void app_main(void)
 {
+    clock_init();
+
     // Measure first, before the panel refresh and Wi-Fi warm the board.
     shtc3_reading_t reading;
     const shtc3_reading_t *climate = read_climate(&reading);
@@ -82,8 +86,14 @@ void app_main(void)
     ota_confirm_boot(display_err == ESP_OK && online);
 
     if (online) {
+        clock_sync(); // logs its own failure; the drifted clock is kept
         ota_update_if_available(); // reboots if it installed something
         wifi_disconnect();
     }
-    ESP_LOGI(TAG, "done");
+
+#if CONFIG_PHOTOPAINTER_SLEEP_ENABLE
+    hibernate_until_next_wake();
+#else
+    ESP_LOGI(TAG, "done; deep sleep is off in menuconfig, staying awake");
+#endif
 }

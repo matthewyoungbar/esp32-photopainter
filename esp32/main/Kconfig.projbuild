@@ -32,3 +32,41 @@ menu "PhotoPainter display"
     endchoice
 
 endmenu
+
+menu "PhotoPainter schedule"
+
+    config PHOTOPAINTER_WAKE_HOUR
+        int "Wake hour (0-23, local time)"
+        range 0 23
+        default 6
+        help
+            Each day the board wakes at this time, refreshes the screen,
+            checks for firmware updates and goes back into deep sleep.
+
+    config PHOTOPAINTER_WAKE_MINUTE
+        int "Wake minute"
+        range 0 59
+        default 0
+
+    config PHOTOPAINTER_TIMEZONE
+        string "Time zone (POSIX TZ string)"
+        default "EST5EDT,M3.2.0,M11.1.0"
+        help
+            Local time zone, including daylight-saving rules. Examples:
+            US Eastern "EST5EDT,M3.2.0,M11.1.0", US Central
+            "CST6CDT,M3.2.0,M11.1.0", US Mountain "MST7MDT,M3.2.0,M11.1.0",
+            US Pacific "PST8PDT,M3.2.0,M11.1.0", UK "GMT0BST,M3.5.0/1,M10.5.0".
+
+    config PHOTOPAINTER_NTP_SERVER
+        string "Time server"
+        default "pool.ntp.org"
+
+    config PHOTOPAINTER_SLEEP_ENABLE
+        bool "Deep sleep between wakes"
+        default y
+        help
+            Turn off for development: the board then stays awake after its
+            refresh, so the USB port stays available for flashing and logs.
+            Release builds made by CI always have it on.
+
+endmenu
