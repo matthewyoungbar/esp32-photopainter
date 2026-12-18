@@ -1,0 +1,18 @@
+menu "PhotoPainter firmware update"
+
+    config PHOTOPAINTER_OTA_ENABLE
+        bool "Install new firmware releases automatically"
+        default y
+        help
+            On boot, check the latest GitHub release and install it if its
+            version differs from the running firmware. Turn this off for local
+            development builds, or the device will replace them with the latest
+            release. Release builds made by CI always have it on.
+
+    config PHOTOPAINTER_OTA_URL
+        string "Firmware download URL"
+        default "https://github.com/matthewyoungbar/esp32-photopainter/releases/latest/download/photopainter.bin"
+        help
+            URL of the application binary of the newest release.
+
+endmenu

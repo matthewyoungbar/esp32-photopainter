@@ -2,3 +2,4 @@
 
 esp32/build/
 esp32/version.txt
+esp32/wifi.csv

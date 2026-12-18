@@ -1,7 +1,10 @@
 #include "epd.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "nvs_flash.h"
+#include "ota.h"
 #include "pmic.h"
+#include "wifi.h"
 
 static const char *TAG = "photopainter";
 
@@ -17,13 +20,34 @@ static esp_err_t show_image(void)
     return epd_sleep();
 }
 
+static esp_err_t init_nvs(void)
+{
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_LOGW(TAG, "NVS unreadable, erasing it (Wi-Fi credentials must be reflashed)");
+        ESP_RETURN_ON_ERROR(nvs_flash_erase(), TAG, "nvs erase");
+        err = nvs_flash_init();
+    }
+    return err;
+}
+
 void app_main(void)
 {
     // Log rather than abort: rebooting on failure would refresh in a loop.
-    const esp_err_t err = show_image();
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "failed to show image: %s", esp_err_to_name(err));
-        return;
+    const esp_err_t display_err = show_image();
+    if (display_err != ESP_OK) {
+        ESP_LOGE(TAG, "failed to show image: %s", esp_err_to_name(display_err));
+    }
+
+    const bool online = init_nvs() == ESP_OK && wifi_connect() == ESP_OK;
+
+    // A freshly installed update counts as working once it can draw and get
+    // online; online matters because it's the only way to deliver a fix.
+    ota_confirm_boot(display_err == ESP_OK && online);
+
+    if (online) {
+        ota_update_if_available(); // reboots if it installed something
+        wifi_disconnect();
     }
     ESP_LOGI(TAG, "done");
 }

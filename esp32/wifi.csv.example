@@ -1,0 +1,4 @@
+wifi.csv.examplekey,type,encoding,value
+wifi,namespace,,
+ssid,data,string,YourNetworkName
+password,data,string,YourPassword

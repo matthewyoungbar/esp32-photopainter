@@ -40,12 +40,23 @@ jobs:
       - name: Stamp firmware version
         run: echo "${{ steps.version.outputs.version }}" > esp32/version.txt
 
+      # Auto-update may be switched off in a locally edited sdkconfig. A release
+      # without it would leave devices stuck on that version, so force it on.
+      - name: Enable auto-update
+        run: |
+          sed -i 's/^# CONFIG_PHOTOPAINTER_OTA_ENABLE is not set$/CONFIG_PHOTOPAINTER_OTA_ENABLE=y/' esp32/sdkconfig
+
       - name: Build firmware
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v6.1.1
           target: esp32s3
           path: esp32
+
+      - name: Check release build
+        run: |
+          grep -q '^#define CONFIG_PHOTOPAINTER_OTA_ENABLE 1$' esp32/build/config/sdkconfig.h \
+            || { echo "::error::auto-update is not enabled in this build"; exit 1; }
 
       - name: Create release
         env:
