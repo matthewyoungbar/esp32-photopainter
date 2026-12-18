@@ -19,6 +19,15 @@ endmenu
 
 menu "PhotoPainter display"
 
+    config PHOTOPAINTER_PORTRAIT
+        bool "Frame hangs in portrait orientation"
+        default y
+        help
+            Draw the temperature and humidity card upright for a frame hung
+            in portrait. Turn off for a frame hung in landscape. Match the
+            backend's ORIENTATION setting, which rotates the picture the
+            same way.
+
     choice PHOTOPAINTER_TEMP_UNIT
         prompt "Temperature unit"
         default PHOTOPAINTER_TEMP_FAHRENHEIT

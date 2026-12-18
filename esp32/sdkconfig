@@ -999,6 +999,8 @@ CONFIG_PHOTOPAINTER_OTA_URL="https://github.com/matthewyoungbar/esp32-photopaint
 # PhotoPainter display
 #
 # default:
+CONFIG_PHOTOPAINTER_PORTRAIT=y
+# default:
 CONFIG_PHOTOPAINTER_TEMP_FAHRENHEIT=y
 # default:
 # CONFIG_PHOTOPAINTER_TEMP_CELSIUS is not set

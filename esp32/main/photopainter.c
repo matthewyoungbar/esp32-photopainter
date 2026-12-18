@@ -23,7 +23,12 @@ static esp_err_t show_image(const shtc3_reading_t *reading)
 {
     const uint8_t *frame = image_start;
     canvas_t canvas = {0};
-    if (reading && canvas_create(&canvas, image_start, image_end - image_start) == ESP_OK) {
+#if CONFIG_PHOTOPAINTER_PORTRAIT
+    const canvas_orientation_t orientation = CANVAS_PORTRAIT;
+#else
+    const canvas_orientation_t orientation = CANVAS_LANDSCAPE;
+#endif
+    if (reading && canvas_create(&canvas, image_start, image_end - image_start, orientation) == ESP_OK) {
         overlay_draw_climate(&canvas, reading);
         frame = canvas.pixels;
     }

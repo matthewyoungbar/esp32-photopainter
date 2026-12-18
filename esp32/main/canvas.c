@@ -7,7 +7,7 @@
 
 static const char *TAG = "canvas";
 
-esp_err_t canvas_create(canvas_t *c, const uint8_t *background, size_t len)
+esp_err_t canvas_create(canvas_t *c, const uint8_t *background, size_t len, canvas_orientation_t orientation)
 {
     ESP_RETURN_ON_FALSE(len == EPD_FRAME_SIZE, ESP_ERR_INVALID_SIZE, TAG,
                         "background is %u bytes, want %u", (unsigned)len, (unsigned)EPD_FRAME_SIZE);
@@ -15,7 +15,18 @@ esp_err_t canvas_create(canvas_t *c, const uint8_t *background, size_t len)
     ESP_RETURN_ON_FALSE(c->pixels, ESP_ERR_NO_MEM, TAG, "no memory for a %u byte frame",
                         (unsigned)EPD_FRAME_SIZE);
     memcpy(c->pixels, background, EPD_FRAME_SIZE);
+    c->orientation = orientation;
     return ESP_OK;
+}
+
+int canvas_width(const canvas_t *c)
+{
+    return c->orientation == CANVAS_PORTRAIT ? EPD_HEIGHT : EPD_WIDTH;
+}
+
+int canvas_height(const canvas_t *c)
+{
+    return c->orientation == CANVAS_PORTRAIT ? EPD_WIDTH : EPD_HEIGHT;
 }
 
 void canvas_free(canvas_t *c)
@@ -26,8 +37,14 @@ void canvas_free(canvas_t *c)
 
 void canvas_set_pixel(canvas_t *c, int x, int y, epd_color_t color)
 {
-    if (x < 0 || y < 0 || x >= EPD_WIDTH || y >= EPD_HEIGHT) {
+    if (x < 0 || y < 0 || x >= canvas_width(c) || y >= canvas_height(c)) {
         return;
+    }
+    if (c->orientation == CANVAS_PORTRAIT) {
+        // Viewer (x, y) is panel (EPD_WIDTH - 1 - y, x).
+        const int px = EPD_WIDTH - 1 - y;
+        y = x;
+        x = px;
     }
     // Two pixels per byte; the high nibble is the left one.
     uint8_t *b = &c->pixels[(y * EPD_WIDTH + x) / 2];

@@ -13,8 +13,9 @@
 #define CMD_SLEEP 0xB098
 #define CMD_MEASURE_T_FIRST 0x7866 // normal mode, no clock stretching
 
-#define WAKEUP_US 240
-#define MEASURE_MS 15 // datasheet maximum is 12.1 ms
+#define WAKEUP_US 300     // datasheet maximum is 240 us
+#define MEASURE_MS 13     // datasheet maximum is 12.1 ms
+#define READ_ATTEMPTS 5   // the sensor refuses reads (NACK) until it's done
 #define I2C_TIMEOUT_MS 100
 
 static const char *TAG = "shtc3";
@@ -60,8 +61,16 @@ esp_err_t shtc3_read(shtc3_reading_t *out)
     esp_err_t err = command(CMD_MEASURE_T_FIRST);
     uint8_t raw[6];
     if (err == ESP_OK) {
-        vTaskDelay(pdMS_TO_TICKS(MEASURE_MS));
-        err = i2c_master_receive(s_dev, raw, sizeof(raw), I2C_TIMEOUT_MS);
+        // vTaskDelay(n) can return up to a tick early, and a tick is 10 ms at
+        // the default 100 Hz, so wait one tick longer than the measurement.
+        vTaskDelay(pdMS_TO_TICKS(MEASURE_MS) + 1);
+        for (int attempt = 1; attempt <= READ_ATTEMPTS; attempt++) {
+            err = i2c_master_receive(s_dev, raw, sizeof(raw), I2C_TIMEOUT_MS);
+            if (err == ESP_OK) {
+                break;
+            }
+            vTaskDelay(1);
+        }
     }
     command(CMD_SLEEP); // even after a failure, to save power
     ESP_RETURN_ON_ERROR(err, TAG, "measure");

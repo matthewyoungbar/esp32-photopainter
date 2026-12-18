@@ -86,7 +86,7 @@ void overlay_draw_climate(canvas_t *c, const shtc3_reading_t *reading)
     const int card_w = content_w + 2 * (PADDING + BORDER);
     const int card_h = content_h + 2 * (PADDING + BORDER);
     const int card_x = MARGIN;
-    const int card_y = EPD_HEIGHT - MARGIN - card_h;
+    const int card_y = canvas_height(c) - MARGIN - card_h;
 
     // A black card with a white one inside it makes the border.
     canvas_fill_round_rect(c, card_x, card_y, card_w, card_h, RADIUS, EPD_BLACK);
